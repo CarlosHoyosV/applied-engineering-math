@@ -5,7 +5,7 @@
 
 **Author:** Carlos Hoyos (`@CarlosHoyosV`)  
 **Unit System:** SI / **NOM-008-SE-2021** ($\text{mm}$, $\text{N}$, $\text{MPa}$, $\text{rad/s}$, $\text{Hz}$, $\text{K}$, $\text{W}/(\text{m}\cdot\text{K})$)  
-**Engineering Stack:** Pure Python 3.11 (`unittest`) · Self-Contained HTML5/SVG Interactive Labs (`/docs`) · CIELAB Palette
+**Engineering Stack:** Pure Python 3.11+ Stdlib (`unittest`) · Self-Contained HTML5/SVG Interactive Labs ([`docs/index.html`](docs/index.html)) · CIELAB Palette
 
 ---
 
@@ -19,9 +19,9 @@ Lightweight, dependency-free computational engineering laboratories bridging **c
 
 | Lab | Topic & Engineering Scope | Textbook Reference | Interactive Deliverable |
 | :---: | :--- | :--- | :--- |
-| **Lab 01** | Cauchy Stress Tensor, 2D/3D Mohr's Circle & Eigenvalues $\to$ **von Mises vs. Tresca** Yield Envelopes | *Strømmen (2020) Sec. 3.5, 4.2*; *Shames & Dym (2018) Sec. 1.5–1.6*; *Budynas & Nisbett (2021)* | Python solver + `unittest` + HTML/SVG sliders ($\sigma_x, \sigma_y, \tau_{xy}$) |
-| **Lab 02** | Damped 1-DOF & 2-DOF Oscillator, Modal Eigenvalues/Eigenvectors & **Bode / FFT** Resonance | *Öchsner (2016) Ch. 8–9*; *Shames & Dym (2018) Sec. 7.3–7.6* | Python solver + `unittest` + interactive amplitude/phase vs. $\omega/\omega_n$ & FFT |
-| **Lab 03** | Variational Weak Form (**Rayleigh–Ritz / Galerkin** $\to [K]\{u\}=\{F\}$) & **2D Heat Conduction PDE / Fourier Series** | *Shames & Dym (2018) Sec. 3.16–3.17*; *Strømmen (2020) App. A.6–A.7*; *Öchsner (2016)* | Python solver + `unittest` + 2D thermal field (`inferno`/`viridis`) & `/docs` index |
+| **Lab 01** | Cauchy Stress Tensor, 2D/3D Mohr's Circle & Eigenvalues $\to$ **von Mises vs. Tresca** Yield Envelopes | *Strømmen (2020) Sec. 3.5, 4.2*; *Shames & Dym (2018) Sec. 1.5–1.6*; *Budynas & Nisbett (2021)* | [`lab01_mohr_eigenvalues_yield.py`](labs/lab01_mohr_eigenvalues_yield.py) · [`docs/lab01_mohr.html`](docs/lab01_mohr.html) |
+| **Lab 02** | Damped 1-DOF & 2-DOF Oscillator, Modal Eigenvalues/Eigenvectors & **Bode / Radix-2 FFT** | *Öchsner (2016) Ch. 8–9*; *Shames & Dym (2018) Sec. 7.3–7.6* | [`lab02_oscillator_bode_fft.py`](labs/lab02_oscillator_bode_fft.py) · [`docs/lab02_oscillator.html`](docs/lab02_oscillator.html) |
+| **Lab 03** | Variational Weak Form (**Rayleigh–Ritz / Galerkin** $\to [K]\{u\}=\{F\}$) & **2D Heat Conduction PDE / Fourier Series** | *Shames & Dym (2018) Sec. 3.16–3.17*; *Strømmen (2020) App. A.6–A.7*; *Öchsner (2016)* | [`lab03_galerkin_heat2d_pde.py`](labs/lab03_galerkin_heat2d_pde.py) · [`docs/lab03_galerkin_heat2d.html`](docs/lab03_galerkin_heat2d.html) |
 
 ---
 
@@ -30,7 +30,14 @@ Lightweight, dependency-free computational engineering laboratories bridging **c
 ```powershell
 # Run foundation & lab unit tests
 python -m unittest discover -s tests -v
+
+# Run CLI benchmarks
+python labs/lab01_mohr_eigenvalues_yield.py
+python labs/lab02_oscillator_bode_fft.py --mode 2dof
+python labs/lab03_galerkin_heat2d_pde.py --colormap inferno
 ```
+
+Open [`docs/index.html`](docs/index.html) directly in any modern browser (no local server or CDN required).
 
 ---
 
