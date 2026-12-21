@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 01 — Cauchy Stress Tensor, 2D/3D Mohr Circle &amp; Yield Envelopes</title>
+  <style>
+    :root {
+      --primary-slate: #0F172A;
+      --steel-blue: #0284C7;
+      --steel-blue-dark: #0369A1;
+      --accent-load: #B91C1C;
+      --secondary-ok: #0F766E;
+      --warning-amber: #B45309;
+      --neutral-muted: #475569;
+      --surface-canvas: #FFFFFF;
+      --surface-panel: #F8FAFC;
+      --fill-plate-a: #EBF1F6;
+      --fill-plate-b: #DCE5EE;
+      --fill-bolt: #E0F2FE;
+      --border-subtle: #CBD5E1;
+      --grid-line: #E2E8F0;
+    }
+    *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--surface-canvas);
+      color: var(--primary-slate);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .container { max-width: 1260px; margin: 0 auto; padding: 18px 18px 40px; }
+
+    .iso-title-block { border: 1.2px solid var(--primary-slate); background: var(--surface-canvas); margin-bottom: 16px; }
+    .title-top { display: grid; grid-template-columns: 1fr auto; border-bottom: 1.2px solid var(--primary-slate); background: var(--fill-plate-a); }
+    .title-main { padding: 12px 16px; border-right: 1.2px solid var(--primary-slate); }
+    .title-main h1 { margin: 0 0 3px; font-size: 1.25rem; font-weight: 700; }
+    .title-main p { margin: 0; color: var(--neutral-muted); font-size: 0.88rem; }
+    .title-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(125px, auto)); }
+    .meta-cell { padding: 7px 11px; border-left: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); background: var(--surface-canvas); font-size: 0.78rem; }
+    .meta-cell:nth-child(3), .meta-cell:nth-child(4) { border-bottom: none; }
+    .meta-label { display: block; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-muted); font-size: 0.67rem; font-weight: 600; }
+    .meta-val { font-weight: 700; }
+    .title-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 16px; background: var(--surface-panel); font-size: 0.8rem; }
+    .nav-link { color: var(--steel-blue-dark); font-weight: 700; text-decoration: none; border-bottom: 1px solid var(--steel-blue-dark); }
+    .nav-link:hover { color: var(--primary-slate); border-bottom-color: var(--primary-slate); }
+
+    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .title-top { grid-template-columns: 1fr; } .title-main { border-right: none; border-bottom: 1.2px solid var(--primary-slate); } }
+
+    .panel { border: 1.2px solid var(--primary-slate); background: var(--surface-canvas); margin-bottom: 14px; }
+    .panel-head { background: var(--fill-plate-a); border-bottom: 1px solid var(--primary-slate); padding: 7px 12px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; display: flex; justify-content: space-between; align-items: center; }
+    .panel-body { padding: 12px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    button, select {
+      font-family: inherit; font-size: 0.8rem; border: 1.2px solid var(--primary-slate);
+      background: var(--surface-panel); color: var(--primary-slate); padding: 5px 9px; cursor: pointer; font-weight: 600;
+    }
+    button:hover { background: var(--fill-plate-a); }
+    button.primary { background: var(--primary-slate); color: var(--surface-canvas); }
+    button.primary:hover { background: var(--steel-blue-dark); border-color: var(--steel-blue-dark); }
+
+    .control-row { margin-bottom: 9px; }
+    .control-label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; margin-bottom: 3px; }
+    .control-inputs { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; }
+    input[type="range"] { width: 100%; accent-color: var(--steel-blue); cursor: pointer; }
+    input[type="number"] { width: 100%; border: 1px solid var(--primary-slate); padding: 3px 6px; font-family: ui-monospace, monospace; font-size: 0.82rem; text-align: right; }
+
+    .plots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 780px) { .plots-grid { grid-template-columns: 1fr; } }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 780px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-box { border: 1.2px solid var(--primary-slate); background: var(--surface-canvas); }
+    .kpi-title { background: var(--fill-plate-a); border-bottom: 1px solid var(--primary-slate); padding: 4px 8px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--neutral-muted); }
+    .kpi-val { padding: 8px 10px; font-size: 1.05rem; font-weight: 700; }
+
+    .badge { display: inline-block; padding: 2px 7px; font-size: 0.74rem; font-weight: 700; border: 1px solid; }
+    .badge-safe { background: #ECFDF5; color: var(--secondary-ok); border-color: var(--secondary-ok); }
+    .badge-warn { background: #FFFBEB; color: var(--warning-amber); border-color: var(--warning-amber); }
+    .badge-yield { background: #FEF2F2; color: var(--accent-load); border-color: var(--accent-load); }
+
+    table.iso-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    table.iso-table th, table.iso-table td { border: 1px solid var(--border-subtle); padding: 5px 8px; text-align: left; }
+    table.iso-table th { background: var(--fill-plate-a); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .hidden { display: none; }
+    svg.plot-svg { width: 100%; height: auto; display: block; background: var(--surface-canvas); border: 1px solid var(--border-subtle); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="iso-title-block">
+    <div class="title-top">
+      <div class="title-main">
+        <h1>LAB 01 — Cauchy Stress Tensor, 2D/3D Mohr's Circle &amp; Yield Envelopes</h1>
+        <p>Jacobi 3×3 eigensolver, stress invariants, and von Mises vs. Tresca multiaxial safety evaluation</p>
+      </div>
+      <div class="title-meta-grid">
+        <div class="meta-cell"><span class="meta-label">Module</span><span class="meta-val mono">LAB-01</span></div>
+        <div class="meta-cell"><span class="meta-label">Units</span><span class="meta-val mono">MPa / deg</span></div>
+        <div class="meta-cell"><span class="meta-label">References</span><span class="meta-val">Strømmen / Shigley</span></div>
+        <div class="meta-cell"><span class="meta-label">Standard</span><span class="meta-val">NOM-008-SE-2021</span></div>
+      </div>
+    </div>
+    <div class="title-bar">
+      <div><a class="nav-link" href="index.html">← Portfolio Hub</a> &nbsp;|&nbsp; Pure JS Client-Side Engine (Zero CDN)</div>
+      <div>
+        <button id="btn-export-svg" class="primary" type="button">Export Combined SVG</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="panel">
+        <div class="panel-head"><span>Material &amp; Load Presets</span></div>
+        <div class="panel-body">
+          <div class="control-row">
+            <div class="control-label"><span>Material Yield Strength S<sub>y</sub></span><span class="mono" id="lbl-sy">250 MPa</span></div>
+            <select id="mat-preset" style="width:100%;">
+              <option value="250">AISI A36 Structural Steel (Sy = 250 MPa)</option>
+              <option value="276">Al 6061-T6 Alloy (Sy = 276 MPa)</option>
+              <option value="655">AISI 4140 Q&amp;T Alloy Steel (Sy = 655 MPa)</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" data-preset="uniaxial">Uniaxial</button>
+            <button type="button" data-preset="shear">Pure Shear</button>
+            <button type="button" data-preset="vessel">Vessel 2:1</button>
+            <button type="button" data-preset="shaft">Shaft B+T</button>
+            <button type="button" data-preset="triaxial">3D Triaxial</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="chk-3d" /> Enable Full 3D Stress Tensor (&sigma;<sub>z</sub>, &tau;<sub>yz</sub>, &tau;<sub>zx</sub>)
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span>Cauchy Stress Components [MPa]</span></div>
+        <div class="panel-body">
+          <div class="control-row">
+            <div class="control-label"><span>&sigma;<sub>x</sub></span><span class="mono">[-400, 400]</span></div>
+            <div class="control-inputs">
+              <input type="range" id="rng-sx" min="-400" max="400" step="1" value="120" />
+              <input type="number" id="num-sx" min="-1000" max="1000" step="1" value="120" />
+            </div>
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>&sigma;<sub>y</sub></span><span class="mono">[-400, 400]</span></div>
+            <div class="control-inputs">
+              <input type="range" id="rng-sy" min="-400" max="400" step="1" value="0" />
+              <input type="number" id="num-sy" min="-1000" max="1000" step="1" value="0" />
+            </div>
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>&tau;<sub>xy</sub></span><span class="mono">[-300, 300]</span></div>
+            <div class="control-inputs">
+              <input type="range" id="rng-txy" min="-300" max="300" step="1" value="75" />
+              <input type="number" id="num-txy" min="-1000" max="1000" step="1" value="75" />
+            </div>
+          </div>
+
+          <div id="group-3d" class="hidden" style="border-top:1px solid var(--border-subtle);padding-top:9px;margin-top:9px;">
+            <div class="control-row">
+              <div class="control-label"><span>&sigma;<sub>z</sub></span><span class="mono">[-400, 400]</span></div>
+              <div class="control-inputs">
+                <input type="range" id="rng-sz" min="-400" max="400" step="1" value="0" />
+                <input type="number" id="num-sz" min="-1000" max="1000" step="1" value="0" />
+              </div>
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>&tau;<sub>yz</sub></span><span class="mono">[-300, 300]</span></div>
+              <div class="control-inputs">
+                <input type="range" id="rng-tyz" min="-300" max="300" step="1" value="0" />
+                <input type="number" id="num-tyz" min="-1000" max="1000" step="1" value="0" />
+              </div>
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>&tau;<sub>zx</sub></span><span class="mono">[-300, 300]</span></div>
+              <div class="control-inputs">
+                <input type="range" id="rng-tzx" min="-300" max="300" step="1" value="0" />
+                <input type="number" id="num-tzx" min="-1000" max="1000" step="1" value="0" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="kpi-strip">
+        <div class="kpi-box"><div class="kpi-title">Principal (&sigma;<sub>1</sub>, &sigma;<sub>2</sub>, &sigma;<sub>3</sub>)</div><div class="kpi-val mono" id="kpi-p">—</div></div>
+        <div class="kpi-box"><div class="kpi-title">von Mises &sigma;<sub>vM</sub> / n<sub>vM</sub></div><div class="kpi-val mono" id="kpi-vm">—</div></div>
+        <div class="kpi-box"><div class="kpi-title">Tresca &sigma;<sub>Tr</sub> / n<sub>Tr</sub></div><div class="kpi-val mono" id="kpi-tr">—</div></div>
+        <div class="kpi-box"><div class="kpi-title">Status &amp; Ratio &sigma;<sub>Tr</sub>/&sigma;<sub>vM</sub></div><div class="kpi-val" id="kpi-status">—</div></div>
+      </div>
+
+      <div class="plots-grid">
+        <div class="panel">
+          <div class="panel-head"><span>2D / 3D Mohr's Circle (&sigma;, &tau;)</span><span class="mono" id="lbl-thetap">2&theta;p = 0°</span></div>
+          <div class="panel-body">
+            <svg id="svg-mohr" class="plot-svg" viewBox="0 0 460 360" role="img" aria-label="Mohr Circle"></svg>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Yield Envelopes (von Mises vs. Tresca)</span><span class="mono" id="lbl-proj">Plane (&sigma;A, &sigma;B)</span></div>
+          <div class="panel-body">
+            <svg id="svg-yield" class="plot-svg" viewBox="0 0 460 360" role="img" aria-label="Yield Envelopes"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span>Spectral Decomposition &amp; Invariants (ISO Spec Table)</span></div>
+        <div class="panel-body">
+          <table class="iso-table">
+            <thead>
+              <tr><th>Quantity</th><th>Value</th><th>Eigenvector / Engineering Interpretation</th></tr>
+            </thead>
+            <tbody id="tbl-body" class="mono"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  const C = {
+    slate: "#0F172A", blue: "#0284C7", blueDark: "#0369A1", red: "#B91C1C",
+    teal: "#0F766E", amber: "#B45309", muted: "#475569", bg: "#FFFFFF",
+    panel: "#F8FAFC", plateA: "#EBF1F6", border: "#CBD5E1", grid: "#E2E8F0"
+  };
+
+  const PRESETS = {
+    uniaxial: { sx: 150, sy: 0, txy: 0, sz: 0, tyz: 0, tzx: 0, d3: false },
+    shear: { sx: 0, sy: 0, txy: 100, sz: 0, tyz: 0, tzx: 0, d3: false },
+    vessel: { sx: 160, sy: 80, txy: 0, sz: 0, tyz: 0, tzx: 0, d3: false },
+    shaft: { sx: 120, sy: 0, txy: 75, sz: 0, tyz: 0, tzx: 0, d3: false },
+    triaxial: { sx: 180, sy: 60, txy: 55, sz: -40, tyz: 35, tzx: -25, d3: true }
+  };
+
+  const ids = ["sx", "sy", "txy", "sz", "tyz", "tzx"];
+  const els = {};
+  ids.forEach(k => {
+    els[k] = { r: document.getElementById("rng-" + k), n: document.getElementById("num-" + k) };
+    els[k].r.addEventListener("input", () => { els[k].n.value = els[k].r.value; update(); });
+    els[k].n.addEventListener("input", () => { els[k].r.value = els[k].n.value; update(); });
+  });
+
+  const chk3d = document.getElementById("chk-3d");
+  const grp3d = document.getElementById("group-3d");
+  const matPreset = document.getElementById("mat-preset");
+
+  chk3d.addEventListener("change", () => {
+    grp3d.classList.toggle("hidden", !chk3d.checked);
+    update();
+  });
+  matPreset.addEventListener("change", update);
+
+  document.querySelectorAll("button[data-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = PRESETS[btn.getAttribute("data-preset")];
+      ids.forEach(k => { els[k].r.value = p[k]; els[k].n.value = p[k]; });
+      chk3d.checked = p.d3;
+      grp3d.classList.toggle("hidden", !p.d3);
+      update();
+    });
+  });
+
+  function jacobi3x3(mat) {
+    const a = mat.map(r => r.slice());
+    const v = [[1,0,0],[0,1,0],[0,0,1]];
+    const tol = 1e-12;
+    for (let sweep = 0; sweep < 50; sweep++) {
+      const off = a[0][1]**2 + a[0][2]**2 + a[1][2]**2;
+      if (off <= tol*tol) break;
+      for (const [p, q] of [[0,1],[0,2],[1,2]]) {
+        const apq = a[p][q];
+        if (Math.abs(apq) <= tol) continue;
+        const tau = (a[q][q] - a[p][p]) / (2 * apq);
+        const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau*tau)) : -1 / (-tau + Math.sqrt(1 + tau*tau));
+        const c = 1 / Math.sqrt(1 + t*t);
+        const s = t * c;
+        const app = a[p][p], aqq = a[q][q];
+        a[p][p] = app - t * apq;
+        a[q][q] = aqq + t * apq;
+        a[p][q] = 0; a[q][p] = 0;
+        for (let r = 0; r < 3; r++) {
+          if (r !== p && r !== q) {
+            const arp = a[r][p], arq = a[r][q];
+            a[r][p] = c * arp - s * arq; a[p][r] = a[r][p];
+            a[r][q] = s * arp + c * arq; a[q][r] = a[r][q];
+          }
+        }
+        for (let r = 0; r < 3; r++) {
+          const vrp = v[r][p], vrq = v[r][q];
+          v[r][p] = c * vrp - s * vrq;
+          v[r][q] = s * vrp + c * vrq;
+        }
+      }
+    }
+    const pairs = [0,1,2].map(i => ({ val: a[i][i], vec: [v[0][i], v[1][i], v[2][i]] }));
+    pairs.sort((x, y) => y.val - x.val);
+    return pairs;
+  }
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function update() {
+    const sx = parseFloat(els.sx.n.value) || 0;
+    const sy = parseFloat(els.sy.n.value) || 0;
+    const txy = parseFloat(els.txy.n.value) || 0;
+    const use3d = chk3d.checked;
+    const sz = use3d ? (parseFloat(els.sz.n.value) || 0) : 0;
+    const tyz = use3d ? (parseFloat(els.tyz.n.value) || 0) : 0;
+    const tzx = use3d ? (parseFloat(els.tzx.n.value) || 0) : 0;
+    const Sy = parseFloat(matPreset.value);
+    document.getElementById("lbl-sy").textContent = Sy + " MPa";
+
+    const i1 = sx + sy + sz;
+    const i2 = sx*sy + sy*sz + sz*sx - txy*txy - tyz*tyz - tzx*tzx;
+    const i3 = sx*sy*sz + 2*txy*tyz*tzx - sx*tyz*tyz - sy*tzx*tzx - sz*txy*txy;
+    const pMean = i1 / 3;
+    const dsx = sx - pMean, dsy = sy - pMean, dsz = sz - pMean;
+    const j2 = 0.5*(dsx*dsx + dsy*dsy + dsz*dsz) + txy*txy + tyz*tyz + tzx*tzx;
+
+    const pairs = jacobi3x3([[sx, txy, tzx], [txy, sy, tyz], [tzx, tyz, sz]]);
+    const s1 = pairs[0].val, s2 = pairs[1].val, s3 = pairs[2].val;
+    const vm = Math.sqrt(Math.max(0, 3 * j2));
+    const tr = s1 - s3;
+    const fosVm = vm > 1e-9 ? Sy / vm : Infinity;
+    const fosTr = tr > 1e-9 ? Sy / tr : Infinity;
+    const ratio = vm > 1e-9 ? tr / vm : 1.0;
+
+    const avgXY = 0.5 * (sx + sy), radXY = Math.hypot(0.5 * (sx - sy), txy);
+    const sA = avgXY + radXY, sB = avgXY - radXY;
+    const thetaP = 0.5 * Math.atan2(2 * txy, sx - sy) * 180 / Math.PI;
+
+    document.getElementById("kpi-p").textContent = `${s1.toFixed(1)}, ${s2.toFixed(1)}, ${s3.toFixed(1)}`;
+    document.getElementById("kpi-vm").textContent = `${vm.toFixed(1)} MPa / ${isFinite(fosVm) ? fosVm.toFixed(2) : "∞"}`;
+    document.getElementById("kpi-tr").textContent = `${tr.toFixed(1)} MPa / ${isFinite(fosTr) ? fosTr.toFixed(2) : "∞"}`;
+
+    let badge = `<span class="badge badge-safe">SAFE</span>`;
+    if (fosTr < 1.0) badge = `<span class="badge badge-yield">YIELD (TRESCA)</span>`;
+    else if (fosVm < 1.0) badge = `<span class="badge badge-yield">YIELD (vM)</span>`;
+    else if (fosTr < 1.25) badge = `<span class="badge badge-warn">LOW MARGIN</span>`;
+    document.getElementById("kpi-status").innerHTML = `${badge} <span class="mono" style="font-size:0.86rem;">${ratio.toFixed(3)}</span>`;
+    document.getElementById("lbl-thetap").textContent = `θp = ${thetaP.toFixed(1)}° | τmax = ${(0.5*tr).toFixed(1)} MPa`;
+    document.getElementById("lbl-proj").textContent = use3d ? "3D Slice (σ1, σ3)" : "Plane Stress (σA, σB)";
+
+    drawMohr(s1, s2, s3, sx, sy, txy, use3d);
+    drawYield(Sy, use3d ? s1 : sA, use3d ? s3 : sB, fosTr < 1.0 || fosVm < 1.0);
+    fillTable(pairs, i1, i2, i3, j2, sA, sB, thetaP, tr);
+  }
+
+  function drawMohr(s1, s2, s3, sx, sy, txy, use3d) {
+    const svg = document.getElementById("svg-mohr");
+    svg.innerHTML = "";
+    const W = 460, H = 360, pad = 42;
+    const cx = W / 2, cy = H / 2;
+    const c13 = 0.5 * (s1 + s3), r13 = 0.5 * (s1 - s3);
+    const span = Math.max(r13 * 1.3, Math.abs(s1 - c13) * 1.3, Math.abs(s3 - c13) * 1.3, 60);
+    const scale = (Math.min(W, H) - 2 * pad) * 0.45 / span;
+    const mx = s => cx + (s - c13) * scale;
+    const my = t => cy - t * scale;
+
+    svg.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: C.bg }));
+    for (let k = -3; k <= 3; k++) {
+      const gx = cx + k * 55, gy = cy + k * 45;
+      svg.appendChild(svgEl("line", { x1: gx, y1: 12, x2: gx, y2: H - 12, stroke: C.grid, "stroke-width": 1 }));
+      svg.appendChild(svgEl("line", { x1: 12, y1: gy, x2: W - 12, y2: gy, stroke: C.grid, "stroke-width": 1 }));
+    }
+    svg.appendChild(svgEl("line", { x1: 12, y1: cy, x2: W - 12, y2: cy, stroke: C.muted, "stroke-width": 1.1 }));
+    const x0 = mx(0);
+    if (x0 > 12 && x0 < W - 12) {
+      svg.appendChild(svgEl("line", { x1: x0, y1: 12, x2: x0, y2: H - 12, stroke: C.muted, "stroke-width": 1.1, "stroke-dasharray": "4,4" }));
+    }
+
+    const specs = [
+      { c: 0.5*(s1+s3), r: 0.5*(s1-s3), col: C.slate, w: 2.2, dash: "", fill: C.plateA },
+      { c: 0.5*(s1+s2), r: 0.5*(s1-s2), col: C.blue, w: 1.5, dash: "6,3", fill: C.bg },
+      { c: 0.5*(s2+s3), r: 0.5*(s2-s3), col: C.teal, w: 1.5, dash: "3,3", fill: C.bg }
+    ];
+    specs.forEach(sp => {
+      const attrs = { cx: mx(sp.c), cy: my(0), r: Math.max(1, sp.r * scale), fill: sp.fill, stroke: sp.col, "stroke-width": sp.w };
+      if (sp.dash) attrs["stroke-dasharray"] = sp.dash;
+      svg.appendChild(svgEl("circle", attrs));
+    });
+
+    if (!use3d) {
+      svg.appendChild(svgEl("line", { x1: mx(sx), y1: my(txy), x2: mx(sy), y2: my(-txy), stroke: C.red, "stroke-width": 1.6 }));
+      svg.appendChild(svgEl("circle", { cx: mx(sx), cy: my(txy), r: 4.5, fill: C.red }));
+      svg.appendChild(svgEl("circle", { cx: mx(sy), cy: my(-txy), r: 4.5, fill: C.amber }));
+      svg.appendChild(svgEl("text", { x: mx(sx) + 6, y: my(txy) - 6, "font-size": 10, "font-family": "Consolas, monospace", fill: C.red }, `X(${sx},${txy})`));
+    }
+
+    [[s1, "σ1", C.slate], [s2, "σ2", C.blue], [s3, "σ3", C.teal]].forEach(([val, lbl, col]) => {
+      svg.appendChild(svgEl("circle", { cx: mx(val), cy: cy, r: 4, fill: col }));
+      svg.appendChild(svgEl("text", { x: mx(val) - 8, y: cy + 15, "font-size": 10, "font-family": "Consolas, monospace", fill: col, "font-weight": 700 }, `${lbl}=${val.toFixed(0)}`));
+    });
+    svg.appendChild(svgEl("text", { x: 16, y: 22, "font-size": 11, "font-family": "Consolas, monospace", fill: C.slate }, "τ [MPa] ↑   |   σ [MPa] →"));
+  }
+
+  function drawYield(Sy, opA, opB, isYield) {
+    const svg = document.getElementById("svg-yield");
+    svg.innerHTML = "";
+    const W = 460, H = 360, cx = W / 2, cy = H / 2;
+    const maxV = Math.max(Sy * 1.4, Math.abs(opA) * 1.2, Math.abs(opB) * 1.2);
+    const scale = (Math.min(W, H) * 0.42) / maxV;
+    const ex = x => cx + x * scale;
+    const ey = y => cy - y * scale;
+
+    svg.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: C.bg }));
+    svg.appendChild(svgEl("line", { x1: 14, y1: cy, x2: W - 14, y2: cy, stroke: C.muted, "stroke-width": 1.1 }));
+    svg.appendChild(svgEl("line", { x1: cx, y1: 14, x2: cx, y2: H - 14, stroke: C.muted, "stroke-width": 1.1 }));
+
+    const vmPts = [];
+    const inv2 = 1 / Math.sqrt(2);
+    for (let k = 0; k <= 120; k++) {
+      const th = 2 * Math.PI * k / 120;
+      const u = Sy * Math.sqrt(2) * Math.cos(th);
+      const v = Sy * Math.sqrt(2 / 3) * Math.sin(th);
+      vmPts.push(`${ex(inv2*(u+v)).toFixed(1)},${ey(inv2*(u-v)).toFixed(1)}`);
+    }
+    svg.appendChild(svgEl("polygon", { points: vmPts.join(" "), fill: "rgba(2,132,199,0.08)", stroke: C.blue, "stroke-width": 2.2 }));
+
+    const trVerts = [[Sy,0],[Sy,Sy],[0,Sy],[-Sy,0],[-Sy,-Sy],[0,-Sy]].map(([x,y]) => `${ex(x).toFixed(1)},${ey(y).toFixed(1)}`).join(" ");
+    svg.appendChild(svgEl("polygon", { points: trVerts, fill: "none", stroke: C.red, "stroke-width": 1.6, "stroke-dasharray": "6,4" }));
+
+    const ptCol = isYield ? C.red : C.teal;
+    svg.appendChild(svgEl("line", { x1: cx, y1: cy, x2: ex(opA), y2: ey(opB), stroke: ptCol, "stroke-width": 1.3, "stroke-dasharray": "3,3" }));
+    svg.appendChild(svgEl("circle", { cx: ex(opA), cy: ey(opB), r: 5.5, fill: ptCol, stroke: C.bg, "stroke-width": 1.5 }));
+    svg.appendChild(svgEl("text", { x: 16, y: 22, "font-size": 11, "font-family": "Consolas, monospace", fill: C.blue }, "— von Mises (solid)"));
+    svg.appendChild(svgEl("text", { x: 16, y: 38, "font-size": 11, "font-family": "Consolas, monospace", fill: C.red }, "-- Tresca (dashed)"));
+  }
+
+  function fillTable(pairs, i1, i2, i3, j2, sA, sB, thetaP, tr) {
+    const tbody = document.getElementById("tbl-body");
+    const fmtV = v => `[${v.map(x => x.toFixed(3)).join(", ")}]`;
+    tbody.innerHTML = `
+      <tr><td>Principal σ1</td><td>${pairs[0].val.toFixed(3)} MPa</td><td>n1 = ${fmtV(pairs[0].vec)}</td></tr>
+      <tr><td>Principal σ2</td><td>${pairs[1].val.toFixed(3)} MPa</td><td>n2 = ${fmtV(pairs[1].vec)}</td></tr>
+      <tr><td>Principal σ3</td><td>${pairs[2].val.toFixed(3)} MPa</td><td>n3 = ${fmtV(pairs[2].vec)}</td></tr>
+      <tr><td>Invariants (I1, I2, I3)</td><td>${i1.toFixed(2)}, ${i2.toFixed(1)}, ${i3.toFixed(0)}</td><td>Deviatoric J2 = ${j2.toFixed(2)} MPa²</td></tr>
+      <tr><td>2D In-Plane (σA, σB)</td><td>${sA.toFixed(2)}, ${sB.toFixed(2)} MPa</td><td>θp = ${thetaP.toFixed(2)}° | τmax,3D = ${(0.5*tr).toFixed(2)} MPa</td></tr>
+    `;
+  }
+
+  document.getElementById("btn-export-svg").addEventListener("click", () => {
+    const s1 = document.getElementById("svg-mohr").innerHTML;
+    const s2 = document.getElementById("svg-yield").innerHTML;
+    const combined = `<svg xmlns="http://www.w3.org/2000/svg" width="940" height="380" viewBox="0 0 940 380"><rect width="940" height="380" fill="#FFFFFF"/><g transform="translate(10,10)">${s1}</g><g transform="translate(470,10)">${s2}</g></svg>`;
+    const blob = new Blob([combined], { type: "image/svg+xml;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "lab01_mohr_yield.svg";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
