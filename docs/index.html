@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>applied-engineering-math | Interactive Engineering Mathematics Hub</title>
+  <style>
+    :root {
+      --primary-slate: #0F172A;
+      --steel-blue: #0284C7;
+      --steel-blue-dark: #0369A1;
+      --accent-load: #B91C1C;
+      --secondary-ok: #0F766E;
+      --neutral-muted: #475569;
+      --surface-canvas: #FFFFFF;
+      --surface-panel: #F8FAFC;
+      --fill-plate-a: #EBF1F6;
+      --border-subtle: #CBD5E1;
+    }
+    *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--surface-canvas); color: var(--primary-slate); font-size: 14px; line-height: 1.5; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px 20px 44px; }
+
+    .iso-title-block { border: 1.2px solid var(--primary-slate); background: var(--surface-canvas); margin-bottom: 20px; }
+    .title-top { display: grid; grid-template-columns: 1fr auto; border-bottom: 1.2px solid var(--primary-slate); background: var(--fill-plate-a); }
+    .title-main { padding: 14px 18px; border-right: 1.2px solid var(--primary-slate); }
+    .title-main h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 700; }
+    .title-main p { margin: 0; color: var(--neutral-muted); font-size: 0.9rem; }
+    .title-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(130px, auto)); }
+    .meta-cell { padding: 8px 12px; border-left: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); background: var(--surface-canvas); font-size: 0.78rem; }
+    .meta-cell:nth-child(3), .meta-cell:nth-child(4) { border-bottom: none; }
+    .meta-label { display: block; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-muted); font-size: 0.68rem; font-weight: 600; }
+    .meta-val { font-weight: 700; }
+    .title-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 18px; background: var(--surface-panel); font-size: 0.8rem; }
+
+    .labs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+    @media (max-width: 920px) { .labs-grid { grid-template-columns: 1fr; } .title-top { grid-template-columns: 1fr; } .title-main { border-right: none; border-bottom: 1.2px solid var(--primary-slate); } }
+
+    .lab-panel { border: 1.2px solid var(--primary-slate); background: var(--surface-canvas); display: flex; flex-direction: column; }
+    .lab-head { background: var(--fill-plate-a); border-bottom: 1px solid var(--primary-slate); padding: 8px 12px; font-weight: 700; font-size: 0.85rem; display: flex; justify-content: space-between; }
+    .lab-body { padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .lab-thumb { width: 100%; height: 130px; border: 1px solid var(--border-subtle); background: var(--surface-panel); display: block; }
+    .launch-btn { display: inline-block; text-align: center; padding: 8px 12px; background: var(--primary-slate); color: var(--surface-canvas); text-decoration: none; font-weight: 700; font-size: 0.84rem; border: 1.2px solid var(--primary-slate); }
+    .launch-btn:hover { background: var(--steel-blue-dark); border-color: var(--steel-blue-dark); }
+
+    .panel { border: 1.2px solid var(--primary-slate); background: var(--surface-canvas); margin-bottom: 16px; }
+    .panel-head { background: var(--fill-plate-a); border-bottom: 1px solid var(--primary-slate); padding: 7px 12px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .panel-body { padding: 12px; }
+    table.iso-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    table.iso-table th, table.iso-table td { border: 1px solid var(--border-subtle); padding: 6px 9px; text-align: left; }
+    table.iso-table th { background: var(--fill-plate-a); font-size: 0.75rem; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="iso-title-block">
+    <div class="title-top">
+      <div class="title-main">
+        <h1>applied-engineering-math — Interactive Engineering Mathematics Hub</h1>
+        <p>Self-contained computational mechanics laboratories: Continuum Stress, Structural Dynamics &amp; Variational PDEs</p>
+      </div>
+      <div class="title-meta-grid">
+        <div class="meta-cell"><span class="meta-label">Author</span><span class="meta-val mono">@CarlosHoyosV</span></div>
+        <div class="meta-cell"><span class="meta-label">Standard</span><span class="meta-val">NOM-008-SE-2021</span></div>
+        <div class="meta-cell"><span class="meta-label">Python Core</span><span class="meta-val mono">Stdlib 3.11+</span></div>
+        <div class="meta-cell"><span class="meta-label">License</span><span class="meta-val">MIT (No CDN)</span></div>
+      </div>
+    </div>
+    <div class="title-bar">
+      <div><strong>Palette:</strong> Industrial Slate &amp; Steel Blue (CIELAB &Delta;L* &ge; 12) &nbsp;|&nbsp; <strong>Colormaps:</strong> inferno / viridis</div>
+      <div><a href="https://github.com/CarlosHoyosV/applied-engineering-math" style="color:var(--steel-blue-dark);font-weight:700;">GitHub Repository &rarr;</a></div>
+    </div>
+  </header>
+
+  <section class="labs-grid">
+    <article class="lab-panel">
+      <div class="lab-head"><span>LAB 01 — Continuum Stress</span><span class="mono">Mohr + Eigen</span></div>
+      <div class="lab-body">
+        <svg class="lab-thumb" viewBox="0 0 280 120" aria-hidden="true">
+          <line x1="15" y1="60" x2="265" y2="60" stroke="#475569" stroke-width="1"/>
+          <circle cx="140" cy="60" r="44" fill="#EBF1F6" stroke="#0F172A" stroke-width="2"/>
+          <circle cx="158" cy="60" r="26" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.4" stroke-dasharray="4,3"/>
+          <circle cx="114" cy="60" r="18" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4" stroke-dasharray="2,2"/>
+          <circle cx="184" cy="60" r="3.5" fill="#B91C1C"/>
+        </svg>
+        <p style="margin:0;font-size:0.84rem;color:var(--neutral-muted);">
+          Cauchy 3×3 tensor invariants, Jacobi eigensolver, 2D/3D Mohr circles, and interactive <strong>von Mises vs. Tresca</strong> yield envelopes.
+        </p>
+        <a class="launch-btn" href="lab01_mohr.html">Launch Lab 01 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="lab-panel">
+      <div class="lab-head"><span>LAB 02 — Structural Dynamics</span><span class="mono">Bode + FFT</span></div>
+      <div class="lab-body">
+        <svg class="lab-thumb" viewBox="0 0 280 120" aria-hidden="true">
+          <polyline points="20,90 70,86 110,74 135,24 155,70 200,92 260,104" fill="none" stroke="#0284C7" stroke-width="2.2"/>
+          <line x1="135" y1="15" x2="135" y2="108" stroke="#B91C1C" stroke-width="1.4" stroke-dasharray="4,3"/>
+          <line x1="20" y1="90" x2="260" y2="90" stroke="#CBD5E1" stroke-width="1"/>
+        </svg>
+        <p style="margin:0;font-size:0.84rem;color:var(--neutral-muted);">
+          Damped 1-DOF &amp; 2-DOF modal eigensolver, Tuned Mass Damper (TMD) anti-resonance, RK4 integration, and <strong>Radix-2 FFT</strong> diagnostics.
+        </p>
+        <a class="launch-btn" href="lab02_oscillator.html">Launch Lab 02 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="lab-panel">
+      <div class="lab-head"><span>LAB 03 — Variational PDEs</span><span class="mono">Galerkin + 2D</span></div>
+      <div class="lab-body">
+        <svg class="lab-thumb" viewBox="0 0 280 120" aria-hidden="true">
+          <rect x="25" y="18" width="230" height="22" fill="#FCA5A5"/>
+          <rect x="25" y="40" width="230" height="22" fill="#E11D48"/>
+          <rect x="25" y="62" width="230" height="22" fill="#7E22CE"/>
+          <rect x="25" y="84" width="230" height="22" fill="#1E1B4B"/>
+          <rect x="25" y="18" width="230" height="88" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+        </svg>
+        <p style="margin:0;font-size:0.84rem;color:var(--neutral-muted);">
+          1D P1 Galerkin FEM weak form (<code>[K]{u}={F}</code>), L2/H1 convergence rates, analytical Fourier series, and 2D FD-SOR thermal conduction.
+        </p>
+        <a class="launch-btn" href="lab03_galerkin_heat2d.html">Launch Lab 03 &rarr;</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><span>Textbook Verification &amp; Numerical Guarantees</span></div>
+    <div class="panel-body">
+      <table class="iso-table">
+        <thead>
+          <tr><th>Lab</th><th>Mathematical Core</th><th>Primary Literature</th><th>Unit Test Verification</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">Lab 01</td><td>Jacobi 3×3 Eigensolver, Cauchy Invariants, Tresca/vM</td><td><em>Strømmen (2020) Sec. 3.5, 4.2</em>; <em>Shigley (2021)</em></td><td>Pure shear 2/&radic;3 ratio, Q<sup>T</sup>Q=I, 3D &tau;<sub>max</sub></td></tr>
+          <tr><td class="mono">Lab 02</td><td>2-DOF Modal Orthogonality, Complex FRF, RK4, Radix-2 FFT</td><td><em>Öchsner (2016) Ch. 8–9</em>; <em>Shames &amp; Dym (2018)</em></td><td>Parseval identity, TMD anti-resonance &lt; 10<sup>-12</sup>, RK4 vs Bode &lt; 2%</td></tr>
+          <tr><td class="mono">Lab 03</td><td>P1 Galerkin FEM, Rayleigh–Ritz, Fourier 2D, FD-SOR</td><td><em>Shames &amp; Dym (2018) Sec. 3.16–3.17</em>; <em>Strømmen App. A</em></td><td>L2 rate &isin; [1.90, 2.10], square midpoint 0.25&Delta;T, SOR vs Fourier &lt; 0.5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><span>Engineering Scope &amp; Liability Disclaimer (MIT License)</span></div>
+    <div class="panel-body" style="font-size:0.83rem;">
+      <p style="margin-top:0;">
+        The analytical scripts, numerical solvers, and interactive visualizations in this repository are provided <strong>strictly for educational, methodological demonstration, and technical portfolio purposes</strong> under idealized linear-elastic and steady/harmonic assumptions. They do not constitute a certified engineering calculation or physical test replacement.
+      </p>
+      <details>
+        <summary style="cursor:pointer;font-weight:700;">Aviso de Alcance y Responsabilidad Técnica (Español)</summary>
+        <p style="margin-bottom:0;margin-top:8px;">
+          Los scripts analíticos, solucionadores numéricos y visualizaciones interactivas de este repositorio se publican estrictamente con fines educativos, de demostración metodológica y portafolio técnico bajo supuestos idealizados. No sustituyen una memoria de cálculo certificada ni pruebas físicas. Distribuido bajo Licencia MIT <em>"TAL CUAL"</em>.
+        </p>
+      </details>
+    </div>
+  </section>
+</div>
+</body>
+</html>

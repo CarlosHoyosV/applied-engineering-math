@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 03 — Galerkin Weak Form &amp; 2D Heat Conduction PDE</title>
+  <style>
+    :root {
+      --primary-slate: #0F172A;
+      --steel-blue: #0284C7;
+      --steel-blue-dark: #0369A1;
+      --accent-load: #B91C1C;
+      --secondary-ok: #0F766E;
+      --warning-amber: #B45309;
+      --neutral-muted: #475569;
+      --surface-canvas: #FFFFFF;
+      --surface-panel: #F8FAFC;
+      --fill-plate-a: #EBF1F6;
+      --border-subtle: #CBD5E1;
+      --grid-line: #E2E8F0;
+    }
+    *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--surface-canvas); color: var(--primary-slate); font-size: 14px; line-height: 1.45; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .container { max-width: 1260px; margin: 0 auto; padding: 18px 18px 40px; }
+
+    .iso-title-block { border: 1.2px solid var(--primary-slate); background: var(--surface-canvas); margin-bottom: 16px; }
+    .title-top { display: grid; grid-template-columns: 1fr auto; border-bottom: 1.2px solid var(--primary-slate); background: var(--fill-plate-a); }
+    .title-main { padding: 12px 16px; border-right: 1.2px solid var(--primary-slate); }
+    .title-main h1 { margin: 0 0 3px; font-size: 1.25rem; font-weight: 700; }
+    .title-main p { margin: 0; color: var(--neutral-muted); font-size: 0.88rem; }
+    .title-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(125px, auto)); }
+    .meta-cell { padding: 7px 11px; border-left: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); background: var(--surface-canvas); font-size: 0.78rem; }
+    .meta-cell:nth-child(3), .meta-cell:nth-child(4) { border-bottom: none; }
+    .meta-label { display: block; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-muted); font-size: 0.67rem; font-weight: 600; }
+    .meta-val { font-weight: 700; }
+    .title-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 16px; background: var(--surface-panel); font-size: 0.8rem; }
+    .nav-link { color: var(--steel-blue-dark); font-weight: 700; text-decoration: none; border-bottom: 1px solid var(--steel-blue-dark); }
+
+    .tab-bar { display: flex; gap: 4px; border-bottom: 2px solid var(--primary-slate); margin-bottom: 14px; }
+    button { font-family: inherit; font-size: 0.82rem; border: 1.2px solid var(--primary-slate); background: var(--surface-panel); color: var(--primary-slate); padding: 6px 12px; cursor: pointer; font-weight: 600; }
+    button:hover { background: var(--fill-plate-a); }
+    button.primary { background: var(--primary-slate); color: var(--surface-canvas); }
+    button.tab-btn { border-bottom: none; padding: 8px 14px; }
+    button.tab-btn.active { background: var(--primary-slate); color: var(--surface-canvas); }
+    button.active-opt { background: var(--steel-blue-dark); color: var(--surface-canvas); border-color: var(--steel-blue-dark); }
+
+    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .title-top { grid-template-columns: 1fr; } .title-main { border-right: none; border-bottom: 1.2px solid var(--primary-slate); } }
+
+    .panel { border: 1.2px solid var(--primary-slate); background: var(--surface-canvas); margin-bottom: 14px; }
+    .panel-head { background: var(--fill-plate-a); border-bottom: 1px solid var(--primary-slate); padding: 7px 12px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; display: flex; justify-content: space-between; align-items: center; }
+    .panel-body { padding: 12px; }
+
+    .control-row { margin-bottom: 9px; }
+    .control-label { display: flex; justify-content: space-between; font-size: 0.79rem; font-weight: 600; margin-bottom: 2px; }
+    input[type="range"] { width: 100%; accent-color: var(--steel-blue); cursor: pointer; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+    .plots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 780px) { .plots-grid { grid-template-columns: 1fr; } }
+    svg.plot-svg { width: 100%; height: auto; display: block; background: var(--surface-canvas); border: 1px solid var(--border-subtle); }
+    table.iso-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    table.iso-table th, table.iso-table td { border: 1px solid var(--border-subtle); padding: 4px 6px; text-align: right; }
+    table.iso-table th { background: var(--fill-plate-a); text-align: center; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="iso-title-block">
+    <div class="title-top">
+      <div class="title-main">
+        <h1>LAB 03 — Variational Weak Form (Galerkin FEM) &amp; 2D Heat Conduction PDE</h1>
+        <p>P1 matrix assembly [K]{u}={F}, L2/H1 convergence rates, Fourier series, and FD-SOR convective cooling fin</p>
+      </div>
+      <div class="title-meta-grid">
+        <div class="meta-cell"><span class="meta-label">Module</span><span class="meta-val mono">LAB-03</span></div>
+        <div class="meta-cell"><span class="meta-label">Colormaps</span><span class="meta-val mono">inferno / viridis</span></div>
+        <div class="meta-cell"><span class="meta-label">References</span><span class="meta-val">Shames / Strømmen</span></div>
+        <div class="meta-cell"><span class="meta-label">Solver</span><span class="meta-val">FEM P1 + FD-SOR</span></div>
+      </div>
+    </div>
+    <div class="title-bar">
+      <div><a class="nav-link" href="index.html">← Portfolio Hub</a> &nbsp;|&nbsp; Pure JS Client-Side Engine (Zero CDN)</div>
+      <div>
+        <button id="btn-export-svg" class="primary" type="button">Export Active SVG</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tab-bar">
+    <button id="tab-galerkin" class="tab-btn active" type="button">A) Galerkin Weak Form &rarr; [K]{u}={F}</button>
+    <button id="tab-heat2d" class="tab-btn" type="button">B) 2D Heat PDE &amp; Fourier Series</button>
+  </div>
+
+  <!-- SECTION A: GALERKIN FEM -->
+  <section id="sec-galerkin">
+    <div class="layout">
+      <aside>
+        <div class="panel">
+          <div class="panel-head"><span>1D Weak-Form Formulation</span></div>
+          <div class="panel-body">
+            <div class="btn-row">
+              <button id="btn-prob-bar" class="active-opt" type="button">Sinusoidal Bar</button>
+              <button id="btn-prob-fin" type="button">Convective Fin</button>
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>P1 Elements N<sub>elem</sub></span><span class="mono" id="val-nelem">6</span></div>
+              <input type="range" id="rng-nelem" min="2" max="32" step="1" value="6" />
+            </div>
+            <div class="control-row" id="row-ml">
+              <div class="control-label"><span>Fin Parameter mL</span><span class="mono" id="val-ml">1.50</span></div>
+              <input type="range" id="rng-ml" min="0.5" max="4.0" step="0.1" value="1.5" />
+            </div>
+            <div style="font-size:0.8rem;color:var(--neutral-muted);border-top:1px solid var(--border-subtle);padding-top:8px;">
+              <strong>Weak Form:</strong> &int; (EA u'v' + hP uv) dx = &int; q(x)v dx
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span>Assembled [K] &amp; {F} (N &le; 8)</span></div>
+          <div class="panel-body" style="overflow-x:auto;">
+            <div id="mat-preview" class="mono" style="font-size:0.74rem;"></div>
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <div class="plots-grid">
+          <div class="panel">
+            <div class="panel-head"><span>Exact vs. P1 Galerkin FEM Solution</span><span class="mono" id="lbl-gal-err">—</span></div>
+            <div class="panel-body">
+              <svg id="svg-gal-sol" class="plot-svg" viewBox="0 0 460 340"></svg>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span>Log-Log h-Convergence (L2 &amp; H1)</span><span class="mono" id="lbl-gal-rate">p_L2 ≈ 2.00</span></div>
+            <div class="panel-body">
+              <svg id="svg-gal-conv" class="plot-svg" viewBox="0 0 460 340"></svg>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- SECTION B: 2D HEAT PDE -->
+  <section id="sec-heat2d" class="hidden">
+    <div class="layout">
+      <aside>
+        <div class="panel">
+          <div class="panel-head"><span>2D Thermal Domain &amp; Solver</span></div>
+          <div class="panel-body">
+            <div class="btn-row">
+              <button id="btn-solver-fourier" class="active-opt" type="button">Fourier Series</button>
+              <button id="btn-solver-sor" type="button">2D FD-SOR (Biot)</button>
+            </div>
+            <div class="btn-row">
+              <button id="btn-cmap-inferno" class="active-opt" type="button">inferno</button>
+              <button id="btn-cmap-viridis" type="button">viridis</button>
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>Base Temp T<sub>base</sub> [°C]</span><span class="mono" id="val-tb">100</span></div>
+              <input type="range" id="rng-tb" min="40" max="250" step="5" value="100" />
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>Ambient Temp T<sub>amb</sub> [°C]</span><span class="mono" id="val-ta">20</span></div>
+              <input type="range" id="rng-ta" min="0" max="60" step="2" value="20" />
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>Aspect Ratio L<sub>y</sub>/L<sub>x</sub></span><span class="mono" id="val-ar">1.00</span></div>
+              <input type="range" id="rng-ar" min="0.5" max="2.0" step="0.1" value="1.0" />
+            </div>
+            <div class="control-row" id="row-nterms">
+              <div class="control-label"><span>Fourier Odd Terms N<sub>terms</sub></span><span class="mono" id="val-nt">15</span></div>
+              <input type="range" id="rng-nt" min="1" max="51" step="2" value="15" />
+            </div>
+            <div class="control-row hidden" id="row-biot">
+              <div class="control-label"><span>Tip Biot Number Bi = hL<sub>y</sub>/k</span><span class="mono" id="val-bi">0.50</span></div>
+              <input type="range" id="rng-bi" min="0" max="5.0" step="0.1" value="0.5" />
+            </div>
+            <div class="panel" style="margin-top:10px;margin-bottom:0;">
+              <div class="panel-head"><span>Interactive Probe (Hover/Click)</span></div>
+              <div class="panel-body mono" id="probe-readout" style="font-size:0.8rem;">Move cursor over heatmap…</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <div class="plots-grid">
+          <div class="panel">
+            <div class="panel-head"><span>2D Temperature Field T(x, y)</span><span class="mono" id="lbl-heat-center">T_center = —</span></div>
+            <div class="panel-body">
+              <svg id="svg-heat-map" class="plot-svg" viewBox="0 0 460 360"></svg>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span>Centerline Profile T(Lx/2, y)</span><span class="mono" id="lbl-heat-mode">Fourier</span></div>
+            <div class="panel-body">
+              <svg id="svg-heat-prof" class="plot-svg" viewBox="0 0 460 360"></svg>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const C = { slate: "#0F172A", blue: "#0284C7", red: "#B91C1C", teal: "#0F766E", muted: "#475569", bg: "#FFFFFF", panel: "#F8FAFC", border: "#CBD5E1", grid: "#E2E8F0" };
+
+  const INFERNO = [[0,0,4],[12,7,38],[36,12,79],[66,10,104],[95,19,110],[124,30,109],[153,41,100],[181,54,87],[206,72,71],[226,94,52],[242,120,32],[250,150,14],[253,182,26],[248,214,67],[242,240,122],[252,255,164]];
+  const VIRIDIS = [[68,1,84],[72,24,106],[71,45,123],[64,67,135],[54,92,141],[44,113,142],[36,134,142],[31,154,138],[39,173,129],[66,190,113],[102,203,92],[144,215,67],[186,222,40],[221,227,24],[244,230,30],[253,231,37]];
+
+  function sampleCmap(name, t) {
+    const lut = name === "viridis" ? VIRIDIS : INFERNO;
+    const cl = Math.min(Math.max(t, 0), 1) * (lut.length - 1);
+    const i = Math.min(Math.floor(cl), lut.length - 2), f = cl - i;
+    const r = Math.round(lut[i][0] + f * (lut[i+1][0] - lut[i][0]));
+    const g = Math.round(lut[i][1] + f * (lut[i+1][1] - lut[i][1]));
+    const b = Math.round(lut[i][2] + f * (lut[i+1][2] - lut[i][2]));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  let activeTab = "galerkin";
+  let galProb = "bar";
+  let heatSolver = "fourier";
+  let cmapName = "inferno";
+
+  const tabGal = document.getElementById("tab-galerkin");
+  const tabHeat = document.getElementById("tab-heat2d");
+  const secGal = document.getElementById("sec-galerkin");
+  const secHeat = document.getElementById("sec-heat2d");
+
+  tabGal.addEventListener("click", () => {
+    activeTab = "galerkin";
+    tabGal.classList.add("active"); tabHeat.classList.remove("active");
+    secGal.classList.remove("hidden"); secHeat.classList.add("hidden");
+  });
+  tabHeat.addEventListener("click", () => {
+    activeTab = "heat2d";
+    tabHeat.classList.add("active"); tabGal.classList.remove("active");
+    secHeat.classList.remove("hidden"); secGal.classList.add("hidden");
+    updateHeat();
+  });
+
+  function solveLinear(A, b) {
+    const n = b.length;
+    const M = A.map(r => r.slice()), rhs = b.slice();
+    for (let c = 0; c < n; c++) {
+      let piv = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+      [M[c], M[piv]] = [M[piv], M[c]]; [rhs[c], rhs[piv]] = [rhs[piv], rhs[c]];
+      for (let r = c + 1; r < n; r++) {
+        const fac = M[r][c] / M[c][c];
+        for (let k = c; k < n; k++) M[r][k] -= fac * M[c][k];
+        rhs[r] -= fac * rhs[c];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) {
+      let s = 0; for (let k = r + 1; k < n; k++) s += M[r][k] * x[k];
+      x[r] = (rhs[r] - s) / M[r][r];
+    }
+    return x;
+  }
+
+  function solveBar(nElem) {
+    const nN = nElem + 1, h = 1 / nElem;
+    const K = Array.from({ length: nN }, () => new Array(nN).fill(0));
+    const F = new Array(nN).fill(0);
+    const xi = [-Math.sqrt(3/5), 0, Math.sqrt(3/5)], w = [5/9, 8/9, 5/9];
+    for (let e = 0; e < nElem; e++) {
+      const ke = 1 / h, x0 = e * h;
+      K[e][e] += ke; K[e][e+1] -= ke; K[e+1][e] -= ke; K[e+1][e+1] += ke;
+      for (let g = 0; g < 3; g++) {
+        const xg = x0 + 0.5*h*(1 + xi[g]), q = Math.sin(Math.PI * xg), jac = 0.5*h;
+        F[e] += w[g]*jac*q*0.5*(1 - xi[g]); F[e+1] += w[g]*jac*q*0.5*(1 + xi[g]);
+      }
+    }
+    const uRed = solveLinear(K.slice(1).map(r => r.slice(1)), F.slice(1));
+    const uFem = [0, ...uRed];
+    const xs = Array.from({ length: nN }, (_, i) => i * h);
+    const uEx = x => (1 / (Math.PI * Math.PI)) * (Math.sin(Math.PI * x) + Math.PI * x);
+    let l2 = 0, h1 = 0;
+    for (let e = 0; e < nElem; e++) {
+      const x0 = e * h, du = (uFem[e+1] - uFem[e]) / h, jac = 0.5 * h;
+      for (let g = 0; g < 3; g++) {
+        const xg = x0 + 0.5*h*(1 + xi[g]);
+        const uh = 0.5*(1 - xi[g])*uFem[e] + 0.5*(1 + xi[g])*uFem[e+1];
+        const duh = (1 / Math.PI) * (Math.cos(Math.PI * xg) + 1);
+        l2 += w[g]*jac*(uEx(xg) - uh)**2; h1 += w[g]*jac*(duh - du)**2;
+      }
+    }
+    return { xs, uFem, uEx, K, F, l2: Math.sqrt(l2), h1: Math.sqrt(h1), h };
+  }
+
+  function solveFin(nElem, mL) {
+    const nN = nElem + 1, h = 1 / nElem, m = mL;
+    const K = Array.from({ length: nN }, () => new Array(nN).fill(0));
+    const F = new Array(nN).fill(0);
+    const cd = 1 / h, cm = (m*m*h) / 6;
+    for (let e = 0; e < nElem; e++) {
+      K[e][e] += cd + 2*cm; K[e][e+1] += -cd + cm; K[e+1][e] += -cd + cm; K[e+1][e+1] += cd + 2*cm;
+    }
+    const tb = 100;
+    const rhs = F.slice(1).map((v, i) => v - K[i+1][0]*tb);
+    const uFem = [tb, ...solveLinear(K.slice(1).map(r => r.slice(1)), rhs)];
+    const xs = Array.from({ length: nN }, (_, i) => i * h);
+    const uEx = x => tb * Math.cosh(m * (1 - x)) / Math.cosh(m);
+    return { xs, uFem, uEx, K, F };
+  }
+
+  const rngNe = document.getElementById("rng-nelem"), rngMl = document.getElementById("rng-ml");
+  document.getElementById("btn-prob-bar").addEventListener("click", e => {
+    galProb = "bar"; e.target.classList.add("active-opt"); document.getElementById("btn-prob-fin").classList.remove("active-opt");
+    document.getElementById("row-ml").classList.add("hidden"); updateGalerkin();
+  });
+  document.getElementById("btn-prob-fin").addEventListener("click", e => {
+    galProb = "fin"; e.target.classList.add("active-opt"); document.getElementById("btn-prob-bar").classList.remove("active-opt");
+    document.getElementById("row-ml").classList.remove("hidden"); updateGalerkin();
+  });
+  document.getElementById("row-ml").classList.add("hidden");
+  rngNe.addEventListener("input", updateGalerkin);
+  rngMl.addEventListener("input", updateGalerkin);
+
+  function updateGalerkin() {
+    const nElem = parseInt(rngNe.value, 10), mL = parseFloat(rngMl.value);
+    document.getElementById("val-nelem").textContent = nElem;
+    document.getElementById("val-ml").textContent = mL.toFixed(2);
+    const res = galProb === "bar" ? solveBar(nElem) : solveFin(nElem, mL);
+
+    const svg1 = document.getElementById("svg-gal-sol"); svg1.innerHTML = "";
+    const W = 460, H = 340, x0 = 48, x1 = W - 18, y0 = 26, y1 = H - 36;
+    svg1.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: C.bg }));
+    svg1.appendChild(svgEl("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: C.panel, stroke: C.border }));
+
+    const exPts = [];
+    let maxY = 0;
+    for (let i = 0; i <= 80; i++) maxY = Math.max(maxY, res.uEx(i / 80));
+    res.uFem.forEach(v => { maxY = Math.max(maxY, v); });
+    maxY = Math.max(maxY * 1.12, 1e-4);
+    const mx = x => x0 + x * (x1 - x0);
+    const my = y => y1 - (y / maxY) * (y1 - y0);
+    for (let i = 0; i <= 80; i++) { const x = i / 80; exPts.push(`${mx(x).toFixed(1)},${my(res.uEx(x)).toFixed(1)}`); }
+    svg1.appendChild(svgEl("polyline", { points: exPts.join(" "), fill: "none", stroke: C.slate, "stroke-width": 2.2 }));
+    const femPts = res.xs.map((x, i) => `${mx(x).toFixed(1)},${my(res.uFem[i]).toFixed(1)}`).join(" ");
+    svg1.appendChild(svgEl("polyline", { points: femPts, fill: "none", stroke: C.blue, "stroke-width": 1.8, "stroke-dasharray": "5,3" }));
+    res.xs.forEach((x, i) => svg1.appendChild(svgEl("circle", { cx: mx(x), cy: my(res.uFem[i]), r: 3.2, fill: C.red })));
+
+    const maxErr = Math.max(...res.xs.map((x, i) => Math.abs(res.uFem[i] - res.uEx(x)))) / maxY * 100;
+    document.getElementById("lbl-gal-err").textContent = `N=${nElem} | rel=${maxErr.toFixed(2)}%`;
+
+    // Convergence plot
+    const svg2 = document.getElementById("svg-gal-conv"); svg2.innerHTML = "";
+    svg2.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: C.bg }));
+    svg2.appendChild(svgEl("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: C.panel, stroke: C.border }));
+    const ns = [2, 4, 8, 16, 32], runs = ns.map(n => solveBar(n));
+    const minLx = Math.log10(1/32), maxLx = Math.log10(1/2);
+    const allE = runs.flatMap(r => [r.l2, r.h1]);
+    const minLy = Math.log10(Math.min(...allE)) - 0.3, maxLy = Math.log10(Math.max(...allE)) + 0.3;
+    const cx = h => x0 + ((Math.log10(h) - minLx) / (maxLx - minLx)) * (x1 - x0);
+    const cy = e => y1 - ((Math.log10(e) - minLy) / (maxLy - minLy)) * (y1 - y0);
+    svg2.appendChild(svgEl("polyline", { points: runs.map(r => `${cx(r.h).toFixed(1)},${cy(r.l2).toFixed(1)}`).join(" "), fill: "none", stroke: C.blue, "stroke-width": 2.2 }));
+    svg2.appendChild(svgEl("polyline", { points: runs.map(r => `${cx(r.h).toFixed(1)},${cy(r.h1).toFixed(1)}`).join(" "), fill: "none", stroke: C.red, "stroke-width": 1.6, "stroke-dasharray": "6,4" }));
+    svg2.appendChild(svgEl("text", { x: x0 + 8, y: y0 + 16, "font-size": 10, "font-family": "Consolas, monospace", fill: C.blue }, "— L2 Error (slope ≈ 2.0)"));
+    svg2.appendChild(svgEl("text", { x: x0 + 8, y: y0 + 30, "font-size": 10, "font-family": "Consolas, monospace", fill: C.red }, "-- H1 Error (slope ≈ 1.0)"));
+
+    const preview = document.getElementById("mat-preview");
+    if (nElem <= 8) {
+      let html = `<table class="iso-table"><thead><tr><th>Node</th>`;
+      for (let j = 0; j < res.K.length; j++) html += `<th>u${j}</th>`;
+      html += `<th>F</th></tr></thead><tbody>`;
+      for (let i = 0; i < res.K.length; i++) {
+        html += `<tr><th>${i}</th>`;
+        for (let j = 0; j < res.K.length; j++) html += `<td>${res.K[i][j].toFixed(1)}</td>`;
+        html += `<td>${res.F[i].toFixed(3)}</td></tr>`;
+      }
+      preview.innerHTML = html + "</tbody></table>";
+    } else {
+      preview.textContent = `Global matrix size: ${nElem + 1} × ${nElem + 1} (reduce N <= 8 to inspect entries).`;
+    }
+  }
+
+  // Heat 2D section
+  const rngTb = document.getElementById("rng-tb"), rngTa = document.getElementById("rng-ta"),
+        rngAr = document.getElementById("rng-ar"), rngNt = document.getElementById("rng-nt"),
+        rngBi = document.getElementById("rng-bi");
+  [rngTb, rngTa, rngAr, rngNt, rngBi].forEach(el => el.addEventListener("input", updateHeat));
+
+  document.getElementById("btn-solver-fourier").addEventListener("click", e => {
+    heatSolver = "fourier"; e.target.classList.add("active-opt"); document.getElementById("btn-solver-sor").classList.remove("active-opt");
+    document.getElementById("row-nterms").classList.remove("hidden"); document.getElementById("row-biot").classList.add("hidden");
+    updateHeat();
+  });
+  document.getElementById("btn-solver-sor").addEventListener("click", e => {
+    heatSolver = "sor"; e.target.classList.add("active-opt"); document.getElementById("btn-solver-fourier").classList.remove("active-opt");
+    document.getElementById("row-nterms").classList.add("hidden"); document.getElementById("row-biot").classList.remove("hidden");
+    updateHeat();
+  });
+  document.getElementById("btn-cmap-inferno").addEventListener("click", e => {
+    cmapName = "inferno"; e.target.classList.add("active-opt"); document.getElementById("btn-cmap-viridis").classList.remove("active-opt");
+    updateHeat();
+  });
+  document.getElementById("btn-cmap-viridis").addEventListener("click", e => {
+    cmapName = "viridis"; e.target.classList.add("active-opt"); document.getElementById("btn-cmap-inferno").classList.remove("active-opt");
+    updateHeat();
+  });
+
+  function stableSinhRatio(a, eta) {
+    if (a < 1e-12) return 1 - eta;
+    return (Math.exp(-a * eta) - Math.exp(-a * (2 - eta))) / (1 - Math.exp(-2 * a));
+  }
+
+  let lastHeatGrid = null;
+  function updateHeat() {
+    const tb = parseFloat(rngTb.value), ta = parseFloat(rngTa.value), ar = parseFloat(rngAr.value),
+          nt = parseInt(rngNt.value, 10), bi = parseFloat(rngBi.value);
+    document.getElementById("val-tb").textContent = tb;
+    document.getElementById("val-ta").textContent = ta;
+    document.getElementById("val-ar").textContent = ar.toFixed(2);
+    document.getElementById("val-nt").textContent = nt;
+    document.getElementById("val-bi").textContent = bi.toFixed(2);
+
+    const nx = 29, ny = 29, lx = 1.0, ly = ar;
+    const T = Array.from({ length: ny }, () => new Array(nx).fill(ta));
+    if (heatSolver === "fourier") {
+      const dt = tb - ta;
+      for (let j = 0; j < ny; j++) {
+        const eta = j / (ny - 1);
+        for (let i = 0; i < nx; i++) {
+          if (j === 0 && i > 0 && i < nx - 1) { T[j][i] = tb; continue; }
+          if (i === 0 || i === nx - 1 || j === ny - 1) { T[j][i] = ta; continue; }
+          const x = i / (nx - 1);
+          let s = 0;
+          for (let k = 0; k < nt; k++) {
+            const n = 2*k + 1, a = n * Math.PI * ly / lx;
+            s += (4 / (n * Math.PI)) * Math.sin(n * Math.PI * x) * stableSinhRatio(a, eta);
+          }
+          T[j][i] = ta + dt * s;
+        }
+      }
+    } else {
+      const dx = lx / (nx - 1), dy = ly / (ny - 1), ix2 = 1/(dx*dx), iy2 = 1/(dy*dy), den = 2*(ix2+iy2), w = 1.7;
+      for (let i = 1; i < nx - 1; i++) T[0][i] = tb;
+      const bidy = bi * (dy / ly);
+      for (let it = 0; it < 450; it++) {
+        for (let j = 1; j < ny - 1; j++) {
+          for (let i = 1; i < nx - 1; i++) {
+            const gs = ((T[j][i-1] + T[j][i+1])*ix2 + (T[j-1][i] + T[j+1][i])*iy2) / den;
+            T[j][i] = (1 - w)*T[j][i] + w*gs;
+          }
+        }
+        if (bi > 0) for (let i = 1; i < nx - 1; i++) T[ny-1][i] = (T[ny-2][i] + bidy*ta)/(1 + bidy);
+      }
+    }
+    lastHeatGrid = { T, nx, ny, tb, ta, lx, ly };
+    const tCenter = T[Math.floor(ny/2)][Math.floor(nx/2)];
+    document.getElementById("lbl-heat-center").textContent = `T_center = ${tCenter.toFixed(2)} °C`;
+    document.getElementById("lbl-heat-mode").textContent = heatSolver === "fourier" ? `Fourier (${nt} terms)` : `FD-SOR (Bi=${bi.toFixed(1)})`;
+
+    const svgM = document.getElementById("svg-heat-map"); svgM.innerHTML = "";
+    const W = 460, H = 360, px = 36, py = 24, pw = 340, ph = 300;
+    svgM.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: C.bg }));
+    const cw = pw / nx, ch = ph / ny, span = Math.max(tb - ta, 1);
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const col = sampleCmap(cmapName, (T[j][i] - ta) / span);
+        svgM.appendChild(svgEl("rect", { x: (px + i*cw).toFixed(1), y: (py + ph - (j+1)*ch).toFixed(1), width: (cw + 0.6).toFixed(1), height: (ch + 0.6).toFixed(1), fill: col }));
+      }
+    }
+    svgM.appendChild(svgEl("rect", { x: px, y: py, width: pw, height: ph, fill: "none", stroke: C.slate, "stroke-width": 1.2 }));
+    for (let k = 0; k < 16; k++) {
+      const col = sampleCmap(cmapName, k / 15);
+      svgM.appendChild(svgEl("rect", { x: px + pw + 16, y: py + ph - (k+1)*(ph/16), width: 16, height: ph/16 + 0.6, fill: col }));
+    }
+    svgM.appendChild(svgEl("text", { x: px + pw + 36, y: py + 12, "font-size": 10, "font-family": "Consolas, monospace", fill: C.slate }, `${tb}°C`));
+    svgM.appendChild(svgEl("text", { x: px + pw + 36, y: py + ph, "font-size": 10, "font-family": "Consolas, monospace", fill: C.slate }, `${ta}°C`));
+
+    const svgP = document.getElementById("svg-heat-prof"); svgP.innerHTML = "";
+    svgP.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: C.bg }));
+    svgP.appendChild(svgEl("rect", { x: 48, y: 24, width: W - 66, height: H - 62, fill: C.panel, stroke: C.border }));
+    const midI = Math.floor(nx / 2);
+    const profPts = [];
+    for (let j = 0; j < ny; j++) {
+      const rx = 48 + (j / (ny - 1)) * (W - 66);
+      const ry = (H - 38) - ((T[j][midI] - ta) / span) * (H - 62);
+      profPts.push(`${rx.toFixed(1)},${ry.toFixed(1)}`);
+    }
+    svgP.appendChild(svgEl("polyline", { points: profPts.join(" "), fill: "none", stroke: C.red, "stroke-width": 2.2 }));
+    svgP.appendChild(svgEl("text", { x: 56, y: 40, "font-size": 10, "font-family": "Consolas, monospace", fill: C.slate }, `Centerline T(Lx/2, y) from y=0 (${tb}°C) to y=Ly`));
+  }
+
+  document.getElementById("svg-heat-map").addEventListener("mousemove", ev => {
+    if (!lastHeatGrid) return;
+    const svg = ev.currentTarget, pt = svg.getBoundingClientRect();
+    const sx = (ev.clientX - pt.left) * (460 / pt.width), sy = (ev.clientY - pt.top) * (360 / pt.height);
+    const u = (sx - 36) / 340, v = 1 - (sy - 24) / 300;
+    if (u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+      const i = Math.min(lastHeatGrid.nx - 1, Math.max(0, Math.round(u * (lastHeatGrid.nx - 1))));
+      const j = Math.min(lastHeatGrid.ny - 1, Math.max(0, Math.round(v * (lastHeatGrid.ny - 1))));
+      document.getElementById("probe-readout").textContent = `x/Lx=${u.toFixed(2)}, y/Ly=${v.toFixed(2)} → T = ${lastHeatGrid.T[j][i].toFixed(2)} °C`;
+    }
+  });
+
+  document.getElementById("btn-export-svg").addEventListener("click", () => {
+    const svg = activeTab === "galerkin" ? document.getElementById("svg-gal-sol") : document.getElementById("svg-heat-map");
+    const content = `<svg xmlns="http://www.w3.org/2000/svg" width="460" height="360" viewBox="0 0 460 360">${svg.innerHTML}</svg>`;
+    const blob = new Blob([content], { type: "image/svg+xml;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lab03_export.svg"; a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  updateGalerkin();
+})();
+</script>
+</body>
+</html>
